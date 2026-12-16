@@ -56,12 +56,17 @@ export function useCorpus() {
   }
 
   interface FilterParams {
+    value?: number;
     type?: 'word' | 'sentence';
     translated?: boolean;
   };
 
-  function filter({ type, translated }: FilterParams) {
+  function filter({ value, type, translated }: FilterParams) {
     let filtered = _corpus.value;
+
+    if (value) {
+      filtered = filtered.filter((e) => e.sigils.includes(value));
+    }
 
     if (type === 'word') {
       filtered = filtered.filter((e) => !e.sigils.includes(0));

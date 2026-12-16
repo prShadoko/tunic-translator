@@ -2,57 +2,43 @@
 import { v6 as newUuid } from 'uuid';
 import { ref } from 'vue';
 
-interface Props {
+interface Props<A extends string, B extends string> {
   title: string;
-  options: string[];
-  default?: string;
+  /** [unchecked, checked] */
+  options: [A, B];
+  default?: A | B;
 };
 
-const { title, options, default: defaultOption = undefined } = defineProps<Props>();
+const { title, options, default: defaultOption = undefined } = defineProps<Props<string, string>>();
+const [off, on] = options;
 
 const name = newUuid();
 
-const value = ref<string | null>(null);
-const toggle = (event: MouseEvent) => {
-  if (!event.target) {
-    return;
-  }
-  
-  const target = event.target as HTMLLabelElement;
-  const input = target.querySelector('input');
-  if (input?.checked) {
-    event.preventDefault();
-    input.checked = false;
-    value.value = null;
-  }
-};
+const value = ref<string>(defaultOption ?? off);
 
 defineExpose({ value });
 </script>
 
 <template>
-  <div class="option-toggle">
+  <div class="checkbox-toggle">
     <div class="title">{{ title }}</div>
-    <template v-for="option in options">
       <label
-        :for="`${name}-${option}`"
-        @click.left="toggle"
+        :for="name"
       >
         <input
-          type="radio"
+          type="checkbox"
           :name
-          :checked="option === defaultOption"
-          :value="option"
-          :id="`${name}-${option}`"
+          :id="name"
           v-model="value"
-        />{{ option }}
+          :true-value="on"
+          :false-value="off"
+        />{{ value }}
       </label>
-    </template>
   </div>
 </template>
 
 <style scoped>
-.option-toggle {
+.checkbox-toggle {
   --border: 1px solid var(--bd-color);
 
   display: inline-block;
@@ -91,7 +77,7 @@ defineExpose({ value });
       background-color: var(--bg-color-light);
     }
 
-    input[type="radio"] {
+    input[type="checkbox"] {
       display: none;
     }
   }

@@ -5,9 +5,10 @@ import { v4 as newUuid } from 'uuid';
 import { computed, ref, useTemplateRef } from 'vue';
 import { useCorpus } from './corpus.store.ts';
 import { useDictionary } from './dictionary.store.ts';
+import CheckboxToggle from './CheckboxToggle.vue';
+import RadioToggle from './RadioToggle.vue';
 import Sigil from './Sigil.vue';
 import ToolPanel from './ToolPanel.vue';
-import OptionToggle from './OptionToggle.vue';
 
 const dictionary = useDictionary();
 const corpus = useCorpus();
@@ -27,11 +28,12 @@ const selectSigil = (uuid: string) => {
   editable.value = uuid;
 };
 
+const filterDictionarySelection = useTemplateRef('filterDictionarySelection');
 const filterDictionaryTranslated = useTemplateRef('filterDictionaryTranslated');
 const filteredDictionary = computed(() => {
   const value = text.value.find(({ uuid }) => uuid === editable.value)?.value;
   return dictionary.filter({
-    value: value ?? 0,
+    ...(filterDictionarySelection.value?.value === 'Yes' ? { value } : {}),
     ...(filterDictionaryTranslated.value?.value !== null ? { translated: filterDictionaryTranslated.value?.value === 'Yes' } : {}),
   });
 });
@@ -78,10 +80,13 @@ const addToCorpus = () => {
   // console.log({ sigils, words });
 };
 
+const filterCorpusSelection = useTemplateRef('filterCorpusSelection');
 const filterCorpusWordSentence = useTemplateRef('filterCorpusWordSentence');
 const filterCorpusTranslated = useTemplateRef('filterCorpusTranslated');
 const filteredCorpus = computed(() => {
+  const value = text.value.find(({ uuid }) => uuid === editable.value)?.value;
   const params = {
+    ...(filterCorpusSelection.value?.value === 'Yes' ? { value } : {}),
     ...(filterCorpusWordSentence.value?.value === 'Words' ? { type: 'word' as const } : {}),
     ...(filterCorpusWordSentence.value?.value === 'Sentences' ? { type: 'sentence' as const } : {}),
     ...(filterCorpusTranslated.value?.value !== null ? { translated: filterCorpusTranslated.value?.value === 'Yes' } : {}),
@@ -154,14 +159,21 @@ const filteredCorpus = computed(() => {
         <div class="panel-content">
           <div class="filters">
             <div class="filter">
-              <OptionToggle
+              <CheckboxToggle
+                :title="'Selection'"
+                :options="['No', 'Yes']"
+                ref="filterCorpusSelection"
+              />
+            </div>
+            <div class="filter">
+              <RadioToggle
                 :title="'Type'"
                 :options="['Words', 'Sentences']"
                 ref="filterCorpusWordSentence"
               />
             </div>
             <div class="filter">
-              <OptionToggle
+              <RadioToggle
                 :title="'Translated'"
                 :options="['No', 'Yes']"
                 ref="filterCorpusTranslated"
@@ -215,7 +227,14 @@ const filteredCorpus = computed(() => {
         <div class="panel-content">
           <div class="filters">
             <div class="filter">
-              <OptionToggle
+              <CheckboxToggle
+                :title="'Selection'"
+                :options="['No', 'Yes']"
+                ref="filterDictionarySelection"
+              />
+            </div>
+            <div class="filter">
+              <RadioToggle
                 :title="'Translated'"
                 :options="['No', 'Yes']"
                 ref="filterDictionaryTranslated"
