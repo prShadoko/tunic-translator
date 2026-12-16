@@ -1,0 +1,505 @@
+<script setup lang="ts">
+import '@fontsource-variable/manrope';
+import { ArrowDownToDotIcon, ArrowUpFromDotIcon, EraserIcon, ListPlusIcon, PlusIcon, TrashIcon } from '@lucide/vue';
+import { v4 as newUuid } from 'uuid';
+import { computed, ref, useTemplateRef } from 'vue';
+import { useCorpus } from './corpus.store.ts';
+import { useDictionary } from './dictionary.store.ts';
+import Sigil from './Sigil.vue';
+import ToolPanel from './ToolPanel.vue';
+import OptionToggle from './OptionToggle.vue';
+
+const dictionary = useDictionary();
+const corpus = useCorpus();
+
+interface TextSigil {
+  value: number;
+  uuid: string;
+}
+
+const editable = ref(null as string | null);
+
+const deselectSigil = () => {
+  editable.value = null;
+};
+
+const selectSigil = (uuid: string) => {
+  editable.value = uuid;
+};
+
+const filterDictionaryTranslated = useTemplateRef('filterDictionaryTranslated');
+const filteredDictionary = computed(() => {
+  const value = text.value.find(({ uuid }) => uuid === editable.value)?.value;
+  return dictionary.filter({
+    value: value ?? 0,
+    ...(filterDictionaryTranslated.value?.value !== null ? { translated: filterDictionaryTranslated.value?.value === 'Yes' } : {}),
+  });
+});
+
+const text = ref([] as TextSigil[]);
+
+const getSound = (value: number) => dictionary.get(value)?.sound ?? '';
+
+const updateText = (uuid: string, value: number) => {
+  const t = text.value.find((t) => t.uuid === uuid);
+  if (t) {
+    t.value = value;
+  } else {
+    console.error(`No text part found with uuid ${uuid} for update`);
+  }
+};
+
+const addSigil = () => {
+  editable.value = addToText(0);
+}
+
+const addToText = (value: number): string => {
+  const uuid = newUuid();
+  text.value.push({ value, uuid });
+  return uuid;
+}
+
+const removeFromText = (uuid: string) => {
+  text.value = text.value.filter((t) => t.uuid !== uuid);
+}
+
+const clearText = () => {
+  text.value = [];
+}
+
+const addToCorpus = () => {
+  const sigils = text.value.map(({ value }) => value);
+  corpus.set(sigils);
+  // add words too
+  const words = sigils.join(',')
+    .split(/(?:^|,)0(?:,0)*(?:,|$)/)
+    .map((w) => w.split(',').map(Number));
+  words.forEach((w) => corpus.set(w));
+  // console.log({ sigils, words });
+};
+
+const filterCorpusWordSentence = useTemplateRef('filterCorpusWordSentence');
+const filterCorpusTranslated = useTemplateRef('filterCorpusTranslated');
+const filteredCorpus = computed(() => {
+  const params = {
+    ...(filterCorpusWordSentence.value?.value === 'Words' ? { type: 'word' as const } : {}),
+    ...(filterCorpusWordSentence.value?.value === 'Sentences' ? { type: 'sentence' as const } : {}),
+    ...(filterCorpusTranslated.value?.value !== null ? { translated: filterCorpusTranslated.value?.value === 'Yes' } : {}),
+  };
+  return corpus.filter(params);
+});
+</script>
+
+<template>
+  <div id="container">
+    <div
+      id="text"
+      @click.left="deselectSigil"
+    >
+      <div id="content">
+        <div
+          v-for="t in text"
+          :key="`sigil-${t.uuid}`"
+          :class="['sigil-wrapper', { editing: editable === t.uuid }]"
+          @click.left.stop="(_: MouseEvent) => selectSigil(t.uuid)"
+        >
+          <!-- TODO: try to check if the target is actually the sigil (and not a segment) -->
+          <Sigil
+            :value="t.value"
+            :editable="editable === t.uuid"
+            @edited="(v: number) => updateText(t.uuid, v)"
+          />
+            <!-- :ref="(r) => updateTextRef(t.uuid, r)" -->
+          <div class="sound">{{ t.value ? getSound(t.value) || '&lt;?&gt;' : '' }}</div>
+          <div class="buttons">
+            <button
+              title="Save to dictionary"
+              :disabled="!t.value || !!dictionary.get(t.value)"
+              @click.stop="dictionary.set(t.value, undefined)"
+            ><ArrowDownToDotIcon /></button>
+            <button
+              title="Clear sigil"
+              @click.stop="updateText(t.uuid, 0)"
+            ><EraserIcon /></button>
+            <button
+              title="Remove sigil from text"
+              @click="removeFromText(t.uuid)"
+              class.stop="danger"
+            ><TrashIcon /></button>
+          </div>
+        </div>
+      </div>
+      <div class="buttons">
+        <button
+          title="Add empty sigil"
+          @click.left.stop="addSigil()"
+        ><PlusIcon /></button>
+        <button
+          title="Save to the corpus"
+          @click.left.stop="addToCorpus()"
+        ><ListPlusIcon /></button>
+        <button
+          title="Clear text"
+          @click.left.stop="clearText"
+          class="danger"
+          ><TrashIcon /></button>
+      </div>
+    </div>
+
+    <div id="bottom-wrapper">
+      <ToolPanel
+        :height="200"
+        :title="'Corpus'"
+      >
+        <div class="panel-content">
+          <div class="filters">
+            <div class="filter">
+              <OptionToggle
+                :title="'Type'"
+                :options="['Words', 'Sentences']"
+                ref="filterCorpusWordSentence"
+              />
+            </div>
+            <div class="filter">
+              <OptionToggle
+                :title="'Translated'"
+                :options="['No', 'Yes']"
+                ref="filterCorpusTranslated"
+              />
+            </div>
+          </div>
+          <!-- TODO: scroll to added extract -->
+
+          <div id="corpus">
+            <div
+              v-for="extract in filteredCorpus"
+              :key="`extract-${extract.sigils.join()}`"
+              class="extract"
+            >
+              <input
+                class="translation"
+                :value="extract.translation"
+                @focusout="(e: FocusEvent) => corpus.set(extract.sigils, e.target?.value)"
+                placeholder="Translation"
+              />
+              <div class="extract-sigils">
+                <div
+                  v-for="(s, i) in extract.sigils"
+                  :key="`extract-${extract.sigils.join()}-${i}`"
+                  class="sigil-wrapper"
+                >
+                  <Sigil :value="s" />
+                  <div class="sound">{{ s ? getSound(s) || '&lt;?&gt;' : '' }}</div>
+                </div>
+              </div>
+              <div class="buttons">
+                <button
+                  @click.left.stop="extract.sigils.forEach((s) => addToText(s))"
+                  title="Add extract to text"
+                ><ArrowUpFromDotIcon /></button>
+                <button
+                  title="Remove extract from corpus"
+                  @click.left.stop="corpus.unset(extract.sigils)"
+                  class="danger"
+                  ><TrashIcon /></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </ToolPanel>
+      
+      <ToolPanel
+        :height="200"
+        :title="'Dictionary'"
+      >
+        <div class="panel-content">
+          <div class="filters">
+            <div class="filter">
+              <OptionToggle
+                :title="'Translated'"
+                :options="['No', 'Yes']"
+                ref="filterDictionaryTranslated"
+              />
+            </div>
+          </div>
+
+          <div id="dictionary">
+            <div
+              v-for="s in filteredDictionary"
+              :key="`dict-${s.value}`"
+              class="sigil-wrapper"
+            >
+              <Sigil :value="s.value" />
+              <input
+                :value="s.sound"
+                @focusout="(e: FocusEvent) => dictionary.set(s.value, e.target?.value)"
+              />
+              <div class="buttons">
+                <button
+                  :disabled="!editable"
+                  @click.left.stop="editable && updateText(editable, s.value)"
+                  title="Set current sigil"
+                ><ArrowUpFromDotIcon /></button>
+                <button
+                  title="Remove sigil from dictionary"
+                  @click.left.stop="dictionary.unset(s.value)"
+                  class="danger"
+                  ><TrashIcon /></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </ToolPanel>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+:global(:root) {
+  box-sizing: border-box;
+
+  --sp: 8px;
+  --sp-half: 4px;
+  --sp-double: 16px;
+  --corner: 4px;
+
+  --bg-color: #383831;
+  --bg-color-light: #5c5c51;
+  --bg-color-dark: #2b2b24;
+  
+  --bd-color: #b5b5a6;
+  
+  --fg-color: #e6dada;
+  --fg-color-dimmed: #b7adad;
+
+  --input-bg-color: #676767;
+  --input-bd-color: #e6dada;
+  
+  --color: var(--fg-color);
+
+  background-color: var(--bg-color);
+  color: var(--color);
+  font-family: 'Manrope Variable', Arial, Tahoma, Geneva, Verdana, sans-serif;
+}
+
+:global(body) {
+  margin: 0;
+}
+
+:global(*, *::before, *::after) {
+  box-sizing: inherit;
+}
+    
+:global(button) {
+  border-radius: var(--corner);
+  border: 1px solid var(--input-bd-color);
+  background-color: var(--input-bg-color);
+  aspect-ratio: 1 / 1;
+
+  color: var(--fg-color);
+  
+  &:not(:disabled):hover {
+    background-color: #919191;
+  }
+
+  &:disabled {
+    color: var(--fg-color-dimmed);
+  }
+
+  &.danger {
+    --color-danger: #f59b9b;
+    color: var(--color-danger);
+    border-color: var(--color-danger);
+  }
+}
+
+:global(textarea),
+:global(input[type="text"]),
+:global(input:not([type])) {
+  border-radius: var(--corner);
+  border: 1px solid var(--input-bd-color);
+  background-color: var(--input-bg-color);
+  color: var(--color);
+  padding: 4px 8px;
+  resize: vertical;
+
+  &::placeholder {
+    color: var(--fg-color-dimmed);
+  }
+}
+
+:global(.lucide) {
+  /* --icon-size: 1em; */
+  /* width: var(--icon-size);
+  height: var(--icon-size); */
+  width: 1em;
+  height: 1em;
+  stroke-width: 3px;
+
+  /* color: #e6dada; */
+
+  /* Make the icons vertically aligned with text*/
+  display: inline-block;
+  vertical-align: -0.125em;
+  line-height: 0;
+}
+
+#container {
+  height: 100vh;
+  max-width: 100vw;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  /* align-items: center; */
+  gap: 1rem;
+}
+
+#text {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--sp-double);
+
+  width: 100%;
+  flex-basis: 0;
+  flex-grow: 1;
+  overflow-y: auto;
+
+  #content {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: var(--sp);
+    
+    flex-grow: 1;
+    width: fit-content;
+    
+    overflow-y: auto;
+  }
+
+  .buttons {
+    font-size: 1.4em;
+
+    .lucide-list-plus {
+      margin: 0 -.1em 0 .1em;
+    }
+  }
+}
+
+#bottom-wrapper {
+  overflow: hidden;
+
+  .panel-content {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .filters {
+    display: flex;
+    gap: var(--sp-double);
+    padding: var(--sp);
+    
+    /* .filter {} */
+  }
+
+  #corpus,
+  #dictionary {
+    flex-basis: 40px;
+    flex-grow: 1;
+    overflow-y: auto;
+  }
+
+  #corpus {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-double);
+    
+    .extract {
+      width: 100%;
+      
+      input.translation {
+        font-weight: 600;
+        font-size: 1.2em;
+        width: 100%;
+        
+        &:not(:hover, :focus, :active) {
+          border-color: var(--bg-color);
+          background: none;
+        }
+      }
+      .extract-sigils {
+        width: 100%;
+        display: flex;
+        overflow-x: auto;
+      }
+    }
+  }
+
+  #dictionary {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-start;
+
+    input {
+      width: 100px;
+    }
+  }
+
+  #corpus.on,
+  #dictionary.on {
+    display: flex;
+  }
+}
+
+.sigil-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp);
+
+  height: fit-content;
+
+  border: 1px solid transparent;
+
+  transition: border .2s, background-color .2s;
+
+  &:hover:not(.editing) {
+    background-color: var(--bg-color-dark);
+  }
+
+  &.editing {
+    background-color: var(--bg-color-light);
+    border: 1px solid var(--bd-color);
+  }
+
+  .sound {
+    text-align: center;
+    height: 1lh;
+  }
+}
+
+.sigil-wrapper,
+.add-sigil {
+  border-radius: var(--corner);
+  padding: var(--sp);
+}
+
+.add-sigil {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+
+  button {
+    font-size: 2em;
+  }
+}
+
+.buttons {
+  display: flex;
+  gap: var(--sp-half);
+  justify-content: center;
+}
+</style>
