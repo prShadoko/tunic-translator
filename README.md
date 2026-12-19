@@ -5,7 +5,7 @@ A tool to help translate runic texts from the _Tunic_ video game.
 
 ## TODO
 - [x] Toggle filtering of dictionary/corpus on the selected sigil
-- [ ] Add an empty sigil anywhere in the text, not only at the end
+- [x] Add an empty sigil anywhere in the text, not only at the end
 - [ ] Reverse search (type the text assiociated to a sigil to filter the dictionary by translation)
 - [ ] Show known words in sentences
 - [ ] Tabs to handle multiple texts at once

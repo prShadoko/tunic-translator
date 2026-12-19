@@ -51,13 +51,39 @@ const updateText = (uuid: string, value: number) => {
   }
 };
 
-const addSigil = () => {
-  editable.value = addToText(0);
+type AddSigilParam = {
+    before: string;
+    after?: never;
+  } | {
+    before?: never;
+    after: string;
+  };
+
+const addSigil = (param?: AddSigilParam) => {
+  const uuid = param?.before ?? param?.after;
+  if (!uuid) {
+    selectSigil(addToText(0));
+    return;
+  }
+
+  const index = text.value.findIndex((s) => s.uuid === uuid);
+  if (index < 0) {
+    console.error('Unable to find sigil with provided uuid');
+    return;
+  }
+  selectSigil(addToText(0, index + (param?.after ? 1 : 0)));
 }
 
-const addToText = (value: number): string => {
+const addToText = (value: number, index?: number): string => {
   const uuid = newUuid();
-  text.value.push({ value, uuid });
+  const newSigil = { value, uuid };
+  const before = [...text.value];
+  if (index === undefined) {
+    text.value.push(newSigil);
+  } else {
+    text.value.splice(index, 0, newSigil);
+  }
+  console.log({ before, after: [...text.value] });
   return uuid;
 }
 
@@ -103,40 +129,48 @@ const filteredCorpus = computed(() => {
     >
       <div id="content">
         <div
-          v-for="t in text"
-          :key="`sigil-${t.uuid}`"
-          :class="['sigil-wrapper', { editing: editable === t.uuid }]"
-          @click.left.stop="(_: MouseEvent) => selectSigil(t.uuid)"
+          v-for="s in text"
+          :key="`sigil-${s.uuid}`"
+          :class="['sigil-wrapper', { editing: editable === s.uuid }]"
+          @click.left.stop="(_: MouseEvent) => selectSigil(s.uuid)"
         >
-          <!-- TODO: try to check if the target is actually the sigil (and not a segment) -->
+          <button
+            title="Add empty sigil before"
+            @click.left.stop="addSigil({ before: s.uuid })"
+            class="add before"
+          ><PlusIcon /></button>
+          <button
+            title="Add empty sigil after"
+            @click.left.stop="addSigil({ after: s.uuid })"
+            class="add after"
+          ><PlusIcon /></button>
           <Sigil
-            :value="t.value"
-            :editable="editable === t.uuid"
-            @edited="(v: number) => updateText(t.uuid, v)"
+            :value="s.value"
+            :editable="editable === s.uuid"
+            @edited="(v: number) => updateText(s.uuid, v)"
           />
-            <!-- :ref="(r) => updateTextRef(t.uuid, r)" -->
-          <div class="sound">{{ t.value ? getSound(t.value) || '&lt;?&gt;' : '' }}</div>
+          <div class="sound">{{ s.value ? getSound(s.value) || '&lt;?&gt;' : '' }}</div>
           <div class="buttons">
             <button
               title="Save to dictionary"
-              :disabled="!t.value || !!dictionary.get(t.value)"
-              @click.stop="dictionary.set(t.value, undefined)"
+              :disabled="!s.value || !!dictionary.get(s.value)"
+              @click.left.stop="dictionary.set(s.value, undefined)"
             ><ArrowDownToDotIcon /></button>
             <button
               title="Clear sigil"
-              @click.stop="updateText(t.uuid, 0)"
+              @click.left.stop="updateText(s.uuid, 0)"
             ><EraserIcon /></button>
             <button
               title="Remove sigil from text"
-              @click="removeFromText(t.uuid)"
-              class.stop="danger"
+              @click.left.stop="removeFromText(s.uuid)"
+              class="danger"
             ><TrashIcon /></button>
           </div>
         </div>
       </div>
       <div class="buttons">
         <button
-          title="Add empty sigil"
+          title="Add empty sigil to the end"
           @click.left.stop="addSigil()"
         ><PlusIcon /></button>
         <button
@@ -277,9 +311,10 @@ const filteredCorpus = computed(() => {
 :global(:root) {
   box-sizing: border-box;
 
-  --sp: 8px;
   --sp-half: 4px;
+  --sp: 8px;
   --sp-double: 16px;
+  --sp-triple: 24px;
   --corner: 4px;
 
   --bg-color: #383831;
@@ -348,11 +383,10 @@ const filteredCorpus = computed(() => {
 }
 
 :global(.lucide) {
-  /* --icon-size: 1em; */
-  /* width: var(--icon-size);
-  height: var(--icon-size); */
-  width: 1em;
-  height: 1em;
+  --icon-size: 1em;
+  width: var(--icon-size);
+  height: var(--icon-size);
+  
   stroke-width: 3px;
 
   /* color: #e6dada; */
@@ -390,6 +424,7 @@ const filteredCorpus = computed(() => {
     flex-wrap: wrap;
     align-content: flex-start;
     gap: var(--sp);
+    padding: 0 var(--sp-triple);
     
     flex-grow: 1;
     width: fit-content;
@@ -475,13 +510,17 @@ const filteredCorpus = computed(() => {
 }
 
 .sigil-wrapper {
+  position: relative;
+
   display: flex;
   flex-direction: column;
   gap: var(--sp);
 
   height: fit-content;
+  padding: var(--sp);
 
   border: 1px solid transparent;
+  border-radius: var(--corner);
 
   transition: border .2s, background-color .2s;
 
@@ -492,27 +531,34 @@ const filteredCorpus = computed(() => {
   &.editing {
     background-color: var(--bg-color-light);
     border: 1px solid var(--bd-color);
+
+    .add {
+      display: block;
+    }
+  }
+
+  .add {
+    display: none;
+    position: absolute;
+    top: 50%;
+    z-index: 5;
+
+    &.before {
+      /* sigil-wrapper.border - content.gap */
+      left: calc(-1px - var(--sp-half));
+      translate: -50% -50%;
+    }
+
+    &.after {
+      /* sigil-wrapper.border - content.gap */
+      right: calc(-1px - var(--sp-half));
+      translate: 50% -50%;
+    }
   }
 
   .sound {
     text-align: center;
     height: 1lh;
-  }
-}
-
-.sigil-wrapper,
-.add-sigil {
-  border-radius: var(--corner);
-  padding: var(--sp);
-}
-
-.add-sigil {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-
-  button {
-    font-size: 2em;
   }
 }
 
