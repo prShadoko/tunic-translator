@@ -19,7 +19,7 @@ interface TextSigil {
   uuid: string;
 }
 
-const editable = ref(null as string | null);
+const editable = ref<string | null>(null);
 
 const deselectSigil = () => {
   editable.value = null;
@@ -41,7 +41,7 @@ const filteredDictionary = computed(() => {
   });
 });
 
-const text = ref([] as TextSigil[]);
+const text = ref<TextSigil[]>([]);
 
 const getSound = (value: number) => dictionary.get(value)?.sound ?? '';
 
@@ -193,27 +193,27 @@ const filteredCorpus = computed(() => {
     <div id="bottom-wrapper">
       <ToolPanel
         :height="200"
-        :title="'Corpus'"
+        title="Corpus"
       >
         <div class="panel-content">
           <div class="filters">
             <div class="filter">
               <CheckboxToggle
-                :title="'Selection'"
+                title="Selection"
                 :options="['No', 'Yes']"
                 ref="filterCorpusSelection"
               />
             </div>
             <div class="filter">
               <RadioToggle
-                :title="'Type'"
+                title="Type"
                 :options="['Words', 'Sentences']"
                 ref="filterCorpusWordSentence"
               />
             </div>
             <div class="filter">
               <RadioToggle
-                :title="'Translated'"
+                title="Translated"
                 :options="['No', 'Yes']"
                 ref="filterCorpusTranslated"
               />
@@ -233,6 +233,7 @@ const filteredCorpus = computed(() => {
               class="extract"
             >
               <input
+                type="text"
                 class="translation"
                 :value="extract.translation"
                 @focusout="(e: FocusEvent) => corpus.set(extract.sigils, e.target?.value)"
@@ -266,20 +267,20 @@ const filteredCorpus = computed(() => {
       
       <ToolPanel
         :height="200"
-        :title="'Dictionary'"
+        title="Dictionary"
       >
         <div class="panel-content">
           <div class="filters">
             <div class="filter">
               <CheckboxToggle
-                :title="'Selection'"
+                title="Selection"
                 :options="['No', 'Yes']"
                 ref="filterDictionarySelection"
               />
             </div>
             <div class="filter">
               <RadioToggle
-                :title="'Translated'"
+                title="Translated"
                 :options="['No', 'Yes']"
                 ref="filterDictionaryTranslated"
               />
@@ -300,6 +301,7 @@ const filteredCorpus = computed(() => {
             >
               <Sigil :value="s.value" />
               <input
+                type="text"
                 :value="s.sound"
                 @focusout="(e: FocusEvent) => dictionary.set(s.value, e.target?.value)"
               />

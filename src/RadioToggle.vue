@@ -38,6 +38,7 @@ defineExpose({ value });
         :for="`${name}-${option}`"
         @click.left="toggle"
       >
+        {{ option }}
         <input
           type="radio"
           :name
@@ -45,7 +46,7 @@ defineExpose({ value });
           :value="option"
           :id="`${name}-${option}`"
           v-model="value"
-        />{{ option }}
+        />
       </label>
     </template>
   </div>

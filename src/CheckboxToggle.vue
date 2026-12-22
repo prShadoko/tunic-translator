@@ -25,6 +25,7 @@ defineExpose({ value });
       <label
         :for="name"
       >
+        {{ value }}
         <input
           type="checkbox"
           :name
@@ -32,7 +33,7 @@ defineExpose({ value });
           v-model="value"
           :true-value="on"
           :false-value="off"
-        />{{ value }}
+        />
       </label>
   </div>
 </template>
