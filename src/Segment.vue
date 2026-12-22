@@ -1,9 +1,9 @@
 <script setup lang="ts">
   import { computed, ref, type ComputedRef } from 'vue';
 
-  type SegmentType = 'circle' | 'inner' | 'outer';
-  type SegmentPosition =
-    | { type: 'circle', rotation: never }
+  export type SegmentType = 'circle' | 'inner' | 'outer';
+  export type SegmentPosition =
+    | { type: 'circle', rotation?: never }
     | { type: 'inner', rotation: 0 | 1 | 2 | 3 | 4 | 5 }
     | { type: 'outer', rotation: 0 | 1 | 2 | 3 | 4 };
   type Props = SegmentPosition & {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-  import Segment from './Segment.vue';
+  import Segment, { type SegmentPosition } from './Segment.vue';
 
   const InnerTopRight =      0b000000000001;
   const InnerTopCenter =     0b000000000010;
@@ -14,7 +14,9 @@
   const OuterBottomRight =   0b010000000000;
   const OuterBottomRing =    0b100000000000;
 
-  const segments = [
+  type SegmentDefinition = { value: number } & SegmentPosition;
+
+  const segments: SegmentDefinition[] = [
     { value: InnerTopRight, type: 'inner' as const, rotation: 0 as const },
     { value: InnerTopCenter, type: 'inner' as const, rotation: 1 as const },
     { value: InnerTopLeft, type: 'inner' as const, rotation: 2 as const },
@@ -32,30 +34,17 @@
   type Props = {
     editable?: boolean;
     value?: number;
-    // sound?: string;
   };
 
   const {
     editable = false,
     value = 0,
-    // sound = '',
-    // value: initialValue = 0,
-    // sound: initialSound = '',
   } = defineProps<Props>();
 
-  // const value = ref(initialValue);
-  // const sound = ref(initialSound);
-  // const set = (v?: number, s?: string) => {
-  //   value.value = v ?? 0;
-  //   sound.value = s ?? '';
-  // };
-  // defineExpose({ value, sound, set });
   const emit = defineEmits(['edited']);
 
   const onSegmentClick = (segmentValue: number) => {
     if (editable) {
-      // value.value = value.value ^ segmentValue;
-      // emit('edited', value ^ segmentValue, sound);
       emit('edited', value ^ segmentValue);
     }
   };
@@ -66,26 +55,18 @@
     <div class="sigil">
       <Segment
         :key="value"
-        v-for="s in segments"
-        :type="s.type"
-        :rotation="s.rotation"
+        v-for="{ value: v, ...s } in segments"
+        v-bind="s"
         :editable
-        :on="(value & s.value) != 0"
-        @click="onSegmentClick(s.value)"
+        :on="(value & v) != 0"
+        @click="onSegmentClick(v)"
         class="segment"
       />
     </div>
-    <!-- <div id="sound">
-      <span v-if="editable">
-        <input type="text" :value="sound" />
-      </span>
-      <span v-else>{{ sound }}</span>
-    </div> -->
   </div>
 </template>
 
 <style scoped>
-
 .sigil {
   margin: auto;
   width: 100px;

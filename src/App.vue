@@ -236,7 +236,7 @@ const filteredCorpus = computed(() => {
                 type="text"
                 class="translation"
                 :value="extract.translation"
-                @focusout="(e: FocusEvent) => corpus.set(extract.sigils, e.target?.value)"
+                @focusout="(e: FocusEvent) => corpus.set(extract.sigils, (e.target as HTMLInputElement)?.value)"
                 placeholder="Translation"
               />
               <div class="extract-sigils">
@@ -303,7 +303,7 @@ const filteredCorpus = computed(() => {
               <input
                 type="text"
                 :value="s.sound"
-                @focusout="(e: FocusEvent) => dictionary.set(s.value, e.target?.value)"
+                @focusout="(e: FocusEvent) => dictionary.set(s.value, (e.target as HTMLInputElement)?.value)"
               />
               <div class="buttons">
                 <button
