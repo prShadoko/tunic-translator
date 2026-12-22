@@ -8,6 +8,7 @@ import { useDictionary } from './dictionary.store.ts';
 import CheckboxToggle from './CheckboxToggle.vue';
 import RadioToggle from './RadioToggle.vue';
 import Sigil from './Sigil.vue';
+import TextInput from './TextInput.vue';
 import ToolPanel from './ToolPanel.vue';
 
 const dictionary = useDictionary();
@@ -30,11 +31,13 @@ const selectSigil = (uuid: string) => {
 
 const filterDictionarySelection = useTemplateRef('filterDictionarySelection');
 const filterDictionaryTranslated = useTemplateRef('filterDictionaryTranslated');
+const filterDictionarySearch = useTemplateRef('filterDictionarySearch');
 const filteredDictionary = computed(() => {
   const value = text.value.find(({ uuid }) => uuid === editable.value)?.value;
   return dictionary.filter({
     ...(filterDictionarySelection.value?.value === 'Yes' ? { value } : {}),
-    ...(filterDictionaryTranslated.value?.value !== null ? { translated: filterDictionaryTranslated.value?.value === 'Yes' } : {}),
+    ...(filterDictionaryTranslated.value?.value !== null ? { isTranslated: filterDictionaryTranslated.value?.value === 'Yes' } : {}),
+    ...(filterDictionarySearch.value?.value ? { translation: filterDictionarySearch.value?.value } : {}),
   });
 });
 
@@ -109,13 +112,15 @@ const addToCorpus = () => {
 const filterCorpusSelection = useTemplateRef('filterCorpusSelection');
 const filterCorpusWordSentence = useTemplateRef('filterCorpusWordSentence');
 const filterCorpusTranslated = useTemplateRef('filterCorpusTranslated');
+const filterCorpusSearch = useTemplateRef('filterCorupsSearch');
 const filteredCorpus = computed(() => {
   const value = text.value.find(({ uuid }) => uuid === editable.value)?.value;
   const params = {
     ...(filterCorpusSelection.value?.value === 'Yes' ? { value } : {}),
     ...(filterCorpusWordSentence.value?.value === 'Words' ? { type: 'word' as const } : {}),
     ...(filterCorpusWordSentence.value?.value === 'Sentences' ? { type: 'sentence' as const } : {}),
-    ...(filterCorpusTranslated.value?.value !== null ? { translated: filterCorpusTranslated.value?.value === 'Yes' } : {}),
+    ...(filterCorpusTranslated.value?.value !== null ? { isTranslated: filterCorpusTranslated.value?.value === 'Yes' } : {}),
+    ...(filterCorpusSearch.value?.value ? { translation: filterCorpusSearch.value?.value } : {}),
   };
   return corpus.filter(params);
 });
@@ -213,8 +218,13 @@ const filteredCorpus = computed(() => {
                 ref="filterCorpusTranslated"
               />
             </div>
+            <div class="filter">
+              <TextInput
+                title="Translation"
+                ref="filterCorupsSearch"
+              />
+            </div>
           </div>
-          <!-- TODO: scroll to added extract -->
 
           <div id="corpus">
             <div
@@ -274,6 +284,12 @@ const filteredCorpus = computed(() => {
                 ref="filterDictionaryTranslated"
               />
             </div>
+            <div class="filter">
+              <TextInput
+                title="Translation"
+                ref="filterDictionarySearch"
+              />
+            </div>
           </div>
 
           <div id="dictionary">
@@ -307,8 +323,8 @@ const filteredCorpus = computed(() => {
   </div>
 </template>
 
-<style scoped>
-:global(:root) {
+<style>
+:root {
   box-sizing: border-box;
 
   --sp-half: 4px;
@@ -326,25 +342,27 @@ const filteredCorpus = computed(() => {
   --fg-color: #e6dada;
   --fg-color-dimmed: #b7adad;
 
-  --input-bg-color: #676767;
+  --input-bg-color: var(--bg-color-dark);
+  --input-bg-color-focus: #676767;
   --input-bd-color: #e6dada;
   
   --color: var(--fg-color);
 
   background-color: var(--bg-color);
   color: var(--color);
-  font-family: 'Manrope Variable', Arial, Tahoma, Geneva, Verdana, sans-serif;
+  --default-font: 'Manrope Variable', Arial, Tahoma, Geneva, Verdana, sans-serif;
+  font-family: var(--default-font);
 }
 
-:global(body) {
+body {
   margin: 0;
 }
 
-:global(*, *::before, *::after) {
+*, *::before, *::after {
   box-sizing: inherit;
 }
     
-:global(button) {
+button {
   border-radius: var(--corner);
   border: 1px solid var(--input-bd-color);
   background-color: var(--input-bg-color);
@@ -367,22 +385,34 @@ const filteredCorpus = computed(() => {
   }
 }
 
-:global(textarea),
-:global(input[type="text"]),
-:global(input:not([type])) {
+textarea,
+input[type="text"],
+input:not([type]) {
   border-radius: var(--corner);
   border: 1px solid var(--input-bd-color);
   background-color: var(--input-bg-color);
   color: var(--color);
   padding: 4px 8px;
   resize: vertical;
+  font-family: var(--default-font);
+  font-size: 1rem;
 
   &::placeholder {
     color: var(--fg-color-dimmed);
   }
+
+  &:focus {
+    background-color: var(--input-bg-color-focus);
+  }
+  &:focus-visible {
+    /* Not a good idea to remove it for accessibility reasons, but it *is* ugly */
+    /* outline: none; */
+    /* prevents the border to expand (remove twice the outline width) */
+    outline-offset: -2px;
+  }
 }
 
-:global(.lucide) {
+.lucide {
   --icon-size: 1em;
   width: var(--icon-size);
   height: var(--icon-size);
@@ -391,12 +421,14 @@ const filteredCorpus = computed(() => {
 
   /* color: #e6dada; */
 
-  /* Make the icons vertically aligned with text*/
+  /* Make the icons vertically aligned with text */
   display: inline-block;
   vertical-align: -0.125em;
   line-height: 0;
 }
+</style>
 
+<style scoped>
 #container {
   height: 100vh;
   max-width: 100vw;

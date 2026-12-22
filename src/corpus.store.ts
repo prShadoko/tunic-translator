@@ -58,10 +58,11 @@ export function useCorpus() {
   interface FilterParams {
     value?: number;
     type?: 'word' | 'sentence';
-    translated?: boolean;
+    isTranslated?: boolean;
+    translation?: string;
   };
 
-  function filter({ value, type, translated }: FilterParams) {
+  function filter({ value, type, isTranslated, translation }: FilterParams) {
     let filtered = _corpus.value;
 
     if (value) {
@@ -74,10 +75,14 @@ export function useCorpus() {
       filtered = filtered.filter((e) => e.sigils.includes(0));
     }
 
-    if (translated === true) {
+    if (isTranslated === true) {
       filtered = filtered.filter((e) => e.translation);
-    } else if (translated === false) {
+    } else if (isTranslated === false) {
       filtered = filtered.filter((e) => !e.translation);
+    }
+
+    if (translation) {
+      filtered = filtered.filter((e) => e.translation?.includes(translation));
     }
 
     return filtered;

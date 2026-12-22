@@ -57,20 +57,25 @@ export function useDictionary() {
 
   interface FilterParams {
     value?: number;
-    translated?: boolean;
+    isTranslated?: boolean;
+    translation?: string;
   }
 
-  function filter({ value, translated }: FilterParams) {
+  function filter({ value, isTranslated, translation }: FilterParams) {
     let filtered = _dictionary.value;
 
     if (value) {
       filtered = filtered.filter((d) => (d.value & value) === value);
     }
 
-    if (translated === true) {
+    if (isTranslated === true) {
       filtered = filtered.filter((e) => e.sound);
-    } else if (translated === false) {
+    } else if (isTranslated === false) {
       filtered = filtered.filter((e) => !e.sound);
+    }
+
+    if (translation) {
+      filtered = filtered.filter((e) => e.sound?.includes(translation));
     }
 
     return filtered;
