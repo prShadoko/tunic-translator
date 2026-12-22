@@ -9,6 +9,9 @@ A tool to help translate runic texts from the _Tunic_ video game.
 - [x] Reverse search (type the text assiociated to a sigil to filter the dictionary by translation)
 - [ ] Show known words in sentences
 - [ ] Tabs to handle multiple texts at once
+- [ ] Add a nice favicon
+- [ ] Choose rune style hex/split
+- [ ] Scroll to added extract
 - [ ] Import/export corpus and dictionary
 - [ ] Save confirmation icon
 - [ ] Better looks, inspired by the game ✨🦊
